@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- 电脑显示器 -->
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M30,28 L78,28 L78,62 L30,62 Z" />
+    
+    <!-- 显示器边框 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,30 L76,30 L76,60 L32,60 Z" />
+    
+    <!-- 显示器屏幕 -->
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M34,32 L74,32 L74,58 L34,58 Z" />
+    
+    <!-- 显示器底座 -->
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M48,62 L60,62 L62,66 L46,66 Z" />
+    
+    <!-- 底座支撑 -->
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M50,66 L58,66 L58,68 L50,68 Z" />
+    
+    <!-- 键盘主体 -->
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M26,70 L82,70 L82,82 L26,82 Z" />
+    
+    <!-- 键盘边框 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,72 L80,72 L80,80 L28,80 Z" />
+    
+    <!-- 键盘按键行1 -->
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M30,73 L34,73 L34,75 L30,75 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M36,73 L40,73 L40,75 L36,75 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M42,73 L46,73 L46,75 L42,75 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M48,73 L52,73 L52,75 L48,75 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M54,73 L58,73 L58,75 L54,75 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M60,73 L64,73 L64,75 L60,75 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M66,73 L70,73 L70,75 L66,75 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M72,73 L76,73 L76,75 L72,75 Z" />
+    
+    <!-- 键盘按键行2 -->
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M30,76 L35,76 L35,78 L30,78 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M37,76 L42,76 L42,78 L37,78 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M44,76 L49,76 L49,78 L44,78 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M51,76 L56,76 L56,78 L51,78 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M58,76 L63,76 L63,78 L58,78 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M65,76 L70,76 L70,78 L65,78 Z" />
+    <path
+        android:fillColor="#4A90D9"
+        android:pathData="M72,76 L76,76 L76,78 L72,78 Z" />
+</vector>
