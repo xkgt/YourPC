@@ -37,3 +37,19 @@ jobs:
         with:
           name: YourPC-Windows
           path: desktop/dist/YourPC/
+
+      - name: Zip for Release
+        if: github.event_name == 'push'
+        run: Compress-Archive -Path desktop/dist/YourPC/* -DestinationPath YourPC-Windows.zip
+
+      - name: Upload to Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: Nightly Build
+          body: 最新的 Windows 和 Android 构建版本
+          files: desktop/YourPC-Windows.zip
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

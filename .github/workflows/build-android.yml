@@ -40,3 +40,15 @@ jobs:
         with:
           name: YourPC-Android
           path: mobile/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload to Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: Nightly Build
+          body: 最新的 Windows 和 Android 构建版本
+          files: mobile/app/build/outputs/apk/debug/app-debug.apk
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
