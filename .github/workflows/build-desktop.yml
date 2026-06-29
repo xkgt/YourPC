@@ -1,5 +1,8 @@
 name: Build Windows Desktop
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [master]
@@ -10,6 +13,7 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: desktop
@@ -38,18 +42,18 @@ jobs:
           name: YourPC-Windows
           path: desktop/dist/YourPC/
 
-      - name: Zip for Release
+      - name: Zip for Release (with top-level folder)
         if: github.event_name == 'push'
-        run: Compress-Archive -Path desktop/dist/YourPC/* -DestinationPath YourPC-Windows.zip
+        run: Compress-Archive -Path dist/YourPC -DestinationPath ..\YourPC-Windows.zip
 
       - name: Upload to Release
         if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: nightly
-          name: Nightly Build
-          body: 最新的 Windows 和 Android 构建版本
-          files: desktop/YourPC-Windows.zip
+          tag_name: nightly-desktop
+          name: Nightly Build (Windows)
+          body: 最新的 Windows 桌面端构建版本
+          files: YourPC-Windows.zip
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
