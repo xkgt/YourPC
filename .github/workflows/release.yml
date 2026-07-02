@@ -85,7 +85,7 @@ jobs:
       - name: Package as zip
         shell: pwsh
         run: |
-          Rename-Item -Path "${{ github.workspace }}\desktop\dist\YourPC" -NewName "${{ github.workspace }}\YourPC"
+          Move-Item -Path "${{ github.workspace }}\desktop\dist\YourPC" -Destination "${{ github.workspace }}\YourPC"
           Compress-Archive -Path "${{ github.workspace }}\YourPC" -DestinationPath "${{ github.workspace }}\YourPC.zip"
 
       - name: Upload zip artifact
