@@ -1,11 +1,11 @@
 import logging
 import sys
+from app.config import load_config, save_config, base_dir
 
-logging.basicConfig(level=logging.INFO, handlers=[logging.StreamHandler(), logging.FileHandler('app.log')])
+logging.basicConfig(level=logging.INFO, handlers=[logging.StreamHandler(), logging.FileHandler(base_dir / 'app.log')])
 
 from app import firewall
 
-from app.config import load_config, save_config
 
 logger = logging.getLogger(__name__)
 logger.info("loading config")
@@ -33,12 +33,24 @@ if not single_instance.check():
     single_instance.send("open-config")
     sys.exit(0)
 logger.info("creating gui")
-gui = GUI(config, on_change=lambda: asyncio.run_coroutine_threadsafe(setup(), loop))
+gui = GUI(config, on_change=lambda: asyncio.run_coroutine_threadsafe(config_setup(), loop))
 single_instance.on_message(lambda _: gui.show())
 
 webmanager = WebManager()
 natsmanager = NATSManager()
 loop = asyncio.new_event_loop()
+
+class NATSError(Exception):
+    pass
+
+async def config_setup():
+    try:
+        await setup()
+    except NATSError:
+        popup_prompt("YourPC：NATS服务连接失败")
+        raise
+    else:
+        popup_prompt("配置成功")
 
 
 async def setup():
@@ -46,14 +58,13 @@ async def setup():
         await webmanager.setup(config.server_port, config.token)
     except Exception as e:
         logger.error(e)
-        popup_prompt("无法启动Web服务，请修改端口或查看日志")
+        popup_prompt("YourPC：无法启动Web服务，请修改端口或查看日志")
         raise
     try:
         await natsmanager.setup(config)
     except Exception as e:
         logger.error(e)
-        popup_prompt("无法连接NATS服务")
-        raise
+        raise NATSError(e)
     save_config(config)
 
 

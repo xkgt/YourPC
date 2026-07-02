@@ -78,11 +78,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
-    // 相机拍照
+    // 相机拍照（使用TakePicture获取全分辨率图片）
+    private var photoUri: Uri? = null
     private val takePhotoLauncher = registerForActivityResult(
-        ActivityResultContracts.TakePicturePreview()
-    ) { bitmap ->
-        bitmap?.let { uploadImage(it) }
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            photoUri?.let { uploadImageFromUri(it) }
+        }
     }
     
     // 选择照片
@@ -396,7 +399,14 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun takePhoto() {
-        takePhotoLauncher.launch(null)
+        // 创建临时文件用于保存全分辨率照片
+        val photoFile = java.io.File.createTempFile("photo_", ".jpg", cacheDir)
+        photoUri = androidx.core.content.FileProvider.getUriForFile(
+            this,
+            "${packageName}.fileprovider",
+            photoFile
+        )
+        takePhotoLauncher.launch(photoUri)
     }
     
     private fun uploadImage(bitmap: Bitmap) {
