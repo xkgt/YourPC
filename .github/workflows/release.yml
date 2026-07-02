@@ -51,7 +51,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -81,15 +83,16 @@ jobs:
         run: uv run pyinstaller YourPC.spec
 
       - name: Package as zip
+        shell: pwsh
         run: |
-          Rename-Item desktop\dist\YourPC YourPC
-          Compress-Archive -Path YourPC -DestinationPath YourPC.zip
+          Rename-Item -Path "${{ github.workspace }}\desktop\dist\YourPC" -NewName "${{ github.workspace }}\YourPC"
+          Compress-Archive -Path "${{ github.workspace }}\YourPC" -DestinationPath "${{ github.workspace }}\YourPC.zip"
 
       - name: Upload zip artifact
         uses: actions/upload-artifact@v4
         with:
           name: desktop-zip
-          path: YourPC.zip
+          path: ${{ github.workspace }}/YourPC.zip
 
   release:
     needs: [get-info, build-mobile, build-desktop]
