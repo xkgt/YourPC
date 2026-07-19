@@ -10,7 +10,7 @@ YourPC has three components:
 
 - **Windows Server**: runs on your PC, starts an HTTP service to receive photos and copies them to clipboard
 - **Android Client**: installed on your phone, handles taking/selecting photos and uploading to PC
-- **NATS Message Server** (optional): relay service that helps the phone discover the PC's address. Not needed if you scan the QR code directly
+- **NATS Message Server** (optional): relay service that helps the phone discover the PC's address; also transfers image data to clipboard when the PC lacks a public IPv6 address. Not needed if you scan the QR code directly
 
 ## Usage
 
@@ -18,7 +18,7 @@ YourPC has three components:
 
 - Windows 10+
 - Android 7.0+
-- Your PC must have a **public IPv6 address** (the phone connects directly to the PC via this address)
+- A **public IPv6 address** on your PC enables direct HTTP transfers; without one, images are relayed via NATS
 
 ### Deploy NATS (optional)
 
@@ -35,7 +35,7 @@ Corresponding URL: `nats://kgg:123@localhost:4222`
 2. On first launch, a **PowerShell window will pop up** — this is the program requesting admin privileges to configure firewall rules. This is normal; just wait for it to close.
 3. Once the config window appears:
    - The app automatically detects your IPv6 address and generates a pairing QR code
-   - If using NATS, fill in the NATS server address and channel, then click **Save**
+   - If using NATS, fill in the NATS server address and channel, then click **Save** (the NATS URL input is password-masked by default, revealing text on focus)
    - To auto-start on boot, click the **开机自启** button
 4. Clicking the **X** button only hides the window to the system tray; click **关闭服务** to fully exit
 5. To reopen the config window, simply run the program again
@@ -90,17 +90,23 @@ Phone              NATS Server                PC
  │  ⑥ Return addr+token│                      │
  │ ◄───────────────────│                      │
  │                     │                      │
- │            ⑦ HTTP PUT /image              │
- │ ──────────────────────────────────────────►│
- │                                            │
- │            ⑧ Copy to clipboard             │
- │ ◄──────────────────────────────────────────│
+ │            ⑦ Image transfer path              │
+ │                                              │
+ │   ┌─ Public IPv6 → HTTP direct ────────────►│
+ │   │                                          │
+ │   └─ Address ::1 → NATS relay ────►│───────►│
+ │                                              │
+ │            ⑧ Copy to clipboard               │
+ │ ◄────────────────────────────────────────────│
 ```
 
-Both phone and PC connect to NATS and subscribe to the same channel. The phone requests the PC's address via NATS, then uploads photos directly via HTTP. NATS is only used for service discovery — actual photo data never passes through it.
+Both phone and PC connect to NATS and subscribe to the same channel. NATS handles both service discovery and image relay:
+
+- When the PC has a public IPv6, the phone uploads photos directly via HTTP (NATS is only used for address discovery)
+- When the PC lacks a public IPv6 (address `::1`), image data is relayed through NATS to the clipboard
 
 ### Key Design Decisions
 
-- **Direct photo transfer**: in both modes, photo data always goes directly from phone to PC via HTTP. NATS only handles address exchange, avoiding bandwidth pressure on the relay server.
+- **Smart transfer path**: prefers direct HTTP photo transfer; when the PC has no public IPv6 (address is `::1`), automatically switches to NATS relay to copy images to the clipboard
 - **Auto-generated token**: a 32-character random token is generated on first launch. The phone obtains it via QR scan or NATS, and all subsequent uploads carry this token for authentication.
 - **Single instance + named pipe**: the Windows app uses a mutex to ensure only one instance runs. Subsequent launches send a message via named pipe to the existing instance to bring up the config window.
