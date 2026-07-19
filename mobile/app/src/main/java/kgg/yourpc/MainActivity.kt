@@ -67,6 +67,10 @@ class MainActivity : AppCompatActivity() {
     private var serverAddress: String? = null
     private var authToken: String? = null
     
+    // 本地回环地址标记（IPv6 ::1），需要使用NATS中转传输图片
+    private var isLocalhostServer = false
+    private var currentChannel = ""
+    
     // 权限请求
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -235,6 +239,7 @@ class MainActivity : AppCompatActivity() {
     private fun connectToNats() {
         val url = etNatsUrl.text.toString().trim()
         val channel = etChannel.text.toString().trim()
+        currentChannel = channel
         
         Log.d(TAG, "开始连接NATS: url=$url, channel=$channel")
         
@@ -303,12 +308,19 @@ class MainActivity : AppCompatActivity() {
                             Log.d(TAG, "认证Token: $authToken")
                             
                             if (serverAddress!!.isNotEmpty()) {
-                                updateStatus("已连接到服务器: $serverAddress", true)
+                                isLocalhostServer = isLocalhostAddress(serverAddress!!)
+                                if (isLocalhostServer) {
+                                    Log.d(TAG, "检测到本地回环地址(::1)，图片将通过NATS传输")
+                                    updateStatus("本地回环(::1)，图片将通过NATS传输", true)
+                                } else {
+                                    updateStatus("已连接到服务器: $serverAddress", true)
+                                }
                                 setButtonsEnabled(true)
                             } else {
                                 Log.e(TAG, "服务器地址为空")
                                 serverAddress = null
                                 authToken = null
+                                isLocalhostServer = false
                                 updateStatus("未获取到服务器地址", false)
                                 setButtonsEnabled(false)
                             }
@@ -316,6 +328,7 @@ class MainActivity : AppCompatActivity() {
                             Log.e(TAG, "解析NATS响应失败", e)
                             serverAddress = null
                             authToken = null
+                            isLocalhostServer = false
                             updateStatus("解析响应失败: ${e.message}", false)
                             setButtonsEnabled(false)
                         }
@@ -323,6 +336,7 @@ class MainActivity : AppCompatActivity() {
                         Log.e(TAG, "NATS响应为空")
                         serverAddress = null
                         authToken = null
+                        isLocalhostServer = false
                         updateStatus("未获取到服务器地址", false)
                         setButtonsEnabled(false)
                     }
@@ -331,6 +345,7 @@ class MainActivity : AppCompatActivity() {
                     Log.e(TAG, "获取服务器地址失败: ${e.message}", e)
                     serverAddress = null
                     authToken = null
+                    isLocalhostServer = false
                     updateStatus("获取服务器地址失败: ${e.message}", false)
                     setButtonsEnabled(false)
                     Toast.makeText(this@MainActivity, "未获取到服务器地址", Toast.LENGTH_SHORT).show()
@@ -366,14 +381,22 @@ class MainActivity : AppCompatActivity() {
             // 这里我们只设置服务器地址和token
             serverAddress = address
             authToken = token
+            isLocalhostServer = isLocalhostAddress(address)
             
             Log.d(TAG, "从二维码解析 - 地址: $address, Token: $token")
             
-            // 更新UI
-            updateStatus("已扫码配置: $address", true)
-            setButtonsEnabled(true)
-            
-            Toast.makeText(this, "配置已应用，可以开始使用", Toast.LENGTH_LONG).show()
+            // 如果地址是本地回环(::1)，必须要有NATS中转
+            if (isLocalhostServer && !natsManager.isConnected) {
+                Log.e(TAG, "本地回环地址需要NATS中转，但NATS未连接")
+                updateStatus("本地回环(::1)需要NATS中转，请先连接NATS", false)
+                setButtonsEnabled(false)
+                Toast.makeText(this, "::1地址需要NATS中转服务器，请先连接", Toast.LENGTH_LONG).show()
+            } else {
+                val statusMsg = if (isLocalhostServer) "已扫码配置(::1)，图片将通过NATS传输" else "已扫码配置: $address"
+                updateStatus(statusMsg, true)
+                setButtonsEnabled(true)
+                Toast.makeText(this, "配置已应用，可以开始使用", Toast.LENGTH_LONG).show()
+            }
             
         } catch (e: Exception) {
             Log.e(TAG, "解析二维码失败", e)
@@ -417,6 +440,26 @@ class MainActivity : AppCompatActivity() {
         }
         
         Log.d(TAG, "开始上传图片, 服务器地址: $serverAddress")
+        
+        // 如果是本地回环地址(::1)，通过NATS传输图片
+        if (isLocalhostServer) {
+            if (!natsManager.isConnected) {
+                Log.e(TAG, "NATS未连接，无法通过::1传输图片")
+                updateStatus("NATS未连接，请先连接NATS中转服务器", false)
+                Toast.makeText(this, "NATS未连接，无法通过::1传输图片", Toast.LENGTH_LONG).show()
+                return
+            }
+            Log.d(TAG, "使用NATS通道传输图片(::1回环)")
+            updateStatus("正在通过NATS传输图片...", true)
+            setButtonsEnabled(false)
+            val byteArrayOutputStream = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, byteArrayOutputStream)
+            val imageBytes = byteArrayOutputStream.toByteArray()
+            Log.d(TAG, "图片压缩后大小: ${imageBytes.size} bytes")
+            uploadImageBytesViaNats(imageBytes)
+            return
+        }
+        
         updateStatus("正在上传图片...", true)
         setButtonsEnabled(false)
         
@@ -516,6 +559,48 @@ class MainActivity : AppCompatActivity() {
         }
         
         Log.d(TAG, "开始从URI上传图片: $uri")
+        
+        // 如果是本地回环地址(::1)，通过NATS传输图片
+        if (isLocalhostServer) {
+            if (!natsManager.isConnected) {
+                Log.e(TAG, "NATS未连接，无法通过::1传输图片")
+                updateStatus("NATS未连接，请先连接NATS中转服务器", false)
+                Toast.makeText(this, "NATS未连接，无法通过::1传输图片", Toast.LENGTH_LONG).show()
+                return
+            }
+            Log.d(TAG, "使用NATS通道传输图片(::1回环)")
+            updateStatus("正在通过NATS传输图片...", true)
+            setButtonsEnabled(false)
+            lifecycleScope.launch {
+                try {
+                    val imageBytes = withContext(Dispatchers.IO) {
+                        val inputStream = contentResolver.openInputStream(uri)
+                        val bytes = inputStream?.readBytes() ?: byteArrayOf()
+                        inputStream?.close()
+                        bytes
+                    }
+                    if (imageBytes.isEmpty()) {
+                        runOnUiThread {
+                            Log.e(TAG, "读取图片失败，字节为空")
+                            updateStatus("读取图片失败", false)
+                            Toast.makeText(this@MainActivity, "读取图片失败", Toast.LENGTH_SHORT).show()
+                            setButtonsEnabled(true)
+                        }
+                        return@launch
+                    }
+                    Log.d(TAG, "图片文件大小: ${imageBytes.size} bytes")
+                    uploadImageBytesViaNats(imageBytes)
+                } catch (e: Exception) {
+                    Log.e(TAG, "读取图片异常", e)
+                    runOnUiThread {
+                        updateStatus("读取图片失败: ${e.message}", false)
+                        setButtonsEnabled(true)
+                    }
+                }
+            }
+            return
+        }
+        
         updateStatus("正在上传图片...", true)
         setButtonsEnabled(false)
         
@@ -627,6 +712,71 @@ class MainActivity : AppCompatActivity() {
     private fun updateStatus(message: String, success: Boolean) {
         tvStatus.text = "状态：$message"
         tvStatus.setTextColor(if (success) 0xFF4CAF50.toInt() else 0xFFF44336.toInt())
+    }
+    
+    /**
+     * 检查地址是否为IPv6本地回环地址 ::1
+     */
+    private fun isLocalhostAddress(address: String): Boolean {
+        return address.contains("[::1]")
+    }
+    
+    /**
+     * 通过NATS传输图片数据
+     * 协议：发送 b"image" + 图片数据，服务端解析并返回JSON结果
+     */
+    private fun uploadImageBytesViaNats(imageBytes: ByteArray) {
+        val channel = currentChannel
+        if (channel.isEmpty()) {
+            Log.e(TAG, "NATS频道为空")
+            updateStatus("NATS频道未配置", false)
+            setButtonsEnabled(true)
+            return
+        }
+        
+        lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    // 拼接 b"image" + 图片数据
+                    val imagePrefix = "image".toByteArray(Charsets.UTF_8)
+                    val combinedData = imagePrefix + imageBytes
+                    Log.d(TAG, "通过NATS发送图片, 数据大小: ${combinedData.size} bytes")
+                    
+                    natsManager.requestBinary(channel, combinedData)
+                }
+                
+                result.fold(
+                    onSuccess = { responseJson ->
+                        Log.d(TAG, "NATS图片传输响应: $responseJson")
+                        try {
+                            val json = JSONObject(responseJson)
+                            val message = json.optString("message", "成功")
+                            val status = json.optString("status", "success")
+                            updateStatus(message, status == "success")
+                            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                        } catch (e: Exception) {
+                            Log.e(TAG, "解析NATS图片响应失败", e)
+                            updateStatus("传输成功: $responseJson", true)
+                            Toast.makeText(this@MainActivity, "图片传输成功", Toast.LENGTH_LONG).show()
+                        }
+                        setButtonsEnabled(true)
+                    },
+                    onFailure = { e ->
+                        Log.e(TAG, "NATS图片传输失败: ${e.message}", e)
+                        updateStatus("NATS传输失败: ${e.message}", false)
+                        Toast.makeText(this@MainActivity, "图片传输失败: ${e.message}", Toast.LENGTH_LONG).show()
+                        setButtonsEnabled(true)
+                    }
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "NATS图片传输异常", e)
+                runOnUiThread {
+                    updateStatus("传输失败: ${e.message}", false)
+                    Toast.makeText(this@MainActivity, "传输失败: ${e.message}", Toast.LENGTH_LONG).show()
+                    setButtonsEnabled(true)
+                }
+            }
+        }
     }
     
     private fun setButtonsEnabled(enabled: Boolean) {

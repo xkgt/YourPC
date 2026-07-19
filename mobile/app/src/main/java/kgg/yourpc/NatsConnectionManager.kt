@@ -54,6 +54,24 @@ class NatsConnectionManager {
     }
     
     /**
+     * 发送二进制数据并等待响应（用于图片等二进制传输）
+     */
+    suspend fun requestBinary(subject: String, data: ByteArray): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            if (connection == null || !isConnected) {
+                return@withContext Result.failure(IllegalStateException("NATS未连接"))
+            }
+            
+            val future = connection!!.request(subject, data)
+            val response: Message = future.get()
+            val responseStr = String(response.getData(), Charsets.UTF_8)
+            Result.success(responseStr)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+    
+    /**
      * 订阅频道消息
      */
     suspend fun subscribe(channel: String, callback: (String) -> Unit): Result<Unit> = withContext(Dispatchers.IO) {
