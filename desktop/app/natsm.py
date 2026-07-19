@@ -6,6 +6,7 @@ from nats.aio.client import Client
 from nats.aio.msg import Msg
 from app import util
 from app.config import Config
+from app.clipboard import  copy_image_to_clipboard
 
 logger = logging.getLogger(__name__)
 
@@ -42,3 +43,13 @@ class NATSManager:
                 "token": self.config.token
             }
             await msg.respond(json.dumps(payload).encode("utf8"))
+        elif msg.data.startswith(b"image"):
+            try:
+                content = msg.data[5:]
+                copy_image_to_clipboard(content)
+                logger.info("Image copied to clipboard")
+                resp = {"status": "success", "message": "图片已复制到剪贴板"}
+            except Exception as e:
+                logger.error(f"Error processing image: {e}")
+                resp = {"status": "error", "message": str(e)}
+            await msg.respond(json.dumps(resp).encode("utf8"))
