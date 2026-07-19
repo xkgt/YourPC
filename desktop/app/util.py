@@ -94,22 +94,39 @@ class SingleInstance:
 
 
 def get_ipv6() -> str:
-    """获取本机 IPv6 地址"""
+    """获取本机公网 IPv6 地址"""
     import socket
     try:
         # 获取主机名
         hostname = socket.gethostname()
-        # 获取所有网络接口信息
+        # 获取所有 IPv6 网络接口信息
         addr_info = socket.getaddrinfo(hostname, None, socket.AF_INET6)
         
-        # 遍历所有 IPv6 地址，返回第一个非本地地址
+        # 遍历所有 IPv6 地址，返回第一个公网地址
         for info in addr_info:
             ip = info[4][0]
             # 排除本地回环地址 (::1)
-            if ip != '::1' and not ip.startswith('fe80:'):
-                return ip
+            if ip == '::1':
+                continue
+            # 排除链路本地地址 (fe80::/10)
+            if ip.startswith('fe80:'):
+                continue
+            # 排除唯一本地地址/私有地址 (fc00::/7)
+            if ip.startswith('fc') or ip.startswith('fd'):
+                continue
+            # 排除多播地址 (ff00::/8)
+            if ip.startswith('ff'):
+                continue
+            # 排除 Teredo 隧道地址
+            if ip.startswith('2001:0:'):
+                continue
+            # 排除文档地址 (2001:db8::/32)
+            if ip.startswith('2001:db8'):
+                continue
+            # 剩余的都是公网可路由地址
+            return ip
         
-        # 如果没有找到，返回本地回环地址
+        # 如果没有找到任何公网地址，返回本地回环地址
         return '::1'
     except Exception:
         return '::1'

@@ -3,15 +3,8 @@ import logging
 
 from fastapi import FastAPI, UploadFile, File, Header, HTTPException, Depends
 import uvicorn
-import tempfile
-import os
-from PIL import Image
-import win32clipboard
-import win32con
-import io
-from winotify import Notification
 
-from app.config import base_dir
+from app.clipboard import copy_image_to_clipboard
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="YourPC")
@@ -36,48 +29,10 @@ def verify_token(authorization: str = Header(None)):
 async def put_image(file: UploadFile = File(...), _=Depends(verify_token)):
     """接收图片文件，保存到临时文件，然后复制到系统剪贴板"""
     try:
-        # 读取上传的文件内容
         content = await file.read()
-        
-        # 保存到临时文件
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp_file:
-            tmp_file.write(content)
-            tmp_path = tmp_file.name
-        
-        try:
-            # 使用 PIL 打开图片
-            img = Image.open(tmp_path)
-            
-            # 转换为 BMP 格式（Windows 剪贴板需要）
-            output = io.BytesIO()
-            img.save(output, format='BMP')
-            bmp_data = output.getvalue()[14:]  # 跳过 BMP 文件头
-            logger.info(f"Image saved to {tmp_path}")
-
-            # 使用 win32clipboard 复制到系统剪贴板
-            win32clipboard.OpenClipboard()
-            win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardData(win32con.CF_DIB, bmp_data)
-            win32clipboard.CloseClipboard()
-            logger.info("Image copied to clipboard")
-            
-            # 弹出通知
-            try:
-                toast = Notification(
-                    app_id="YourPC",
-                    title="拍摄了张照片",
-                    msg="在剪贴板里",
-                    icon=os.path.join(base_dir, "icon.png")  # 可选：自定义图标
-                )
-                toast.show()
-            except Exception as e:
-                logger.warning(f"Failed to show notification: {e}")
-            
-            return {"status": "success", "message": "图片已复制到剪贴板"}
-        finally:
-            # 清理临时文件
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
+        copy_image_to_clipboard(content)
+        logger.info("Image copied to clipboard")
+        return {"status": "success", "message": "图片已复制到剪贴板"}
     except Exception as e:
         logger.error(f"Error processing image: {e}")
         return {"status": "error", "message": str(e)}
