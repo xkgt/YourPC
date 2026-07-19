@@ -59,9 +59,13 @@ class GUI:
         self.nats_url_entry = ctk.CTkEntry(
             form_frame, 
             textvariable=self.nats_url_var,
-            width=200
+            width=200,
+            show="*"
         )
         self.nats_url_entry.grid(row=0, column=1, padx=15, pady=12)
+        # 焦点事件：编辑时显示明文，失焦时隐藏
+        self.nats_url_entry.bind("<FocusIn>", lambda e: self.nats_url_entry.configure(show=""))
+        self.nats_url_entry.bind("<FocusOut>", lambda e: self.nats_url_entry.configure(show="*"))
         
         # Server Port 输入框
         ctk.CTkLabel(form_frame, text="服务器端口:", font=("Microsoft YaHei", 12)).grid(
