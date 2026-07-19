@@ -1,10 +1,7 @@
 import json
-import tempfile
-import os
 
 import customtkinter as ctk
 import qrcode
-from PIL import Image as PILImage
 from customtkinter import CTkImage
 
 from app import util
@@ -25,7 +22,7 @@ class GUI:
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
 
-    def show(self):
+    def show(self, hide=False):
         """显示主窗口"""
         # 如果窗口已存在，直接显示
         if self.app is not None:
@@ -140,7 +137,8 @@ class GUI:
             hover_color="#5A6166"
         )
         close_btn.pack(side="left", padx=8)
-        
+        if hide:
+            self.app.withdraw()
         # 运行主循环
         self.app.mainloop()
     

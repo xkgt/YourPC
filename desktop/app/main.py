@@ -89,7 +89,7 @@ if __name__ == '__main__':
         future.result()  # 可能因为服务器启动失败而报错，是正常现象
     except Exception:
         ...
-    gui.show()  # 堵塞
+    gui.show("--nogui" in sys.argv)  # 堵塞
     logger.info("destroying")
     future = asyncio.run_coroutine_threadsafe(close(), loop)
     try:

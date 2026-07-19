@@ -152,9 +152,10 @@ def set_autostart(enabled: bool, app_name: str = "YourPC") -> bool:
         )
         
         if enabled:
-            # 获取当前执行程序路径
+            # 获取当前执行程序路径，添加 --nogui 参数后台运行
             exe_path = sys.executable
-            winreg.SetValueEx(key, app_name, 0, winreg.REG_SZ, exe_path)
+            cmd = f'"{exe_path}" --nogui'
+            winreg.SetValueEx(key, app_name, 0, winreg.REG_SZ, cmd)
         else:
             # 删除注册表值
             winreg.DeleteValue(key, app_name)
